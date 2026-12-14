@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Translate: English captions for Spanish meetings on your Mac</title>
+<meta name="description" content="Live Translate is a free caption strip for the Mac. It listens to Spanish speech and shows English text on your screen. It runs on your laptop, with no cloud and no account.">
+<meta property="og:title" content="Live Translate">
+<meta property="og:description" content="English captions for Spanish meetings, right on your Mac. Free, open source, and fully local.">
+<meta property="og:image" content="icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --agave: #1c9c93;
+  --agave-deep: #0e5e58;
+  --gold: #f2c14e;
+  --gold-deep: #c9962a;
+  --ribbon: #d33a3a;
+  --paper: #f3f7f6;
+  --ink: #12302d;
+  --muted: #4a6662;
+  --line: #cfdfdc;
+  --strip: rgba(17, 17, 17, 0.85);
+  --font: "Atkinson Hyperlegible", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+a { color: var(--agave-deep); text-underline-offset: 3px; }
+a:hover { color: var(--ink); }
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.wrap {
+  width: min(1040px, 100% - 40px);
+  margin-inline: auto;
+}
+
+.measure { max-width: 680px; }
+
+/* Header */
+
+.site-head {
+  background: var(--agave);
+  color: #f6fbfa;
+}
+
+.site-head .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  font-size: 20px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand img { width: 40px; height: 40px; }
+
+.site-head nav a {
+  color: #f6fbfa;
+  font-weight: 700;
+}
+
+/* Hero */
+
+.hero {
+  background: var(--agave);
+  color: #f6fbfa;
+  padding-block: 40px 0;
+}
+
+.hero h1 {
+  margin: 0 0 20px;
+  font-size: clamp(2.3rem, 4.8vw, 3.7rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  max-width: 21ch;
+}
+
+.hero .lede {
+  margin: 0 0 28px;
+  font-size: clamp(1.1rem, 2vw, 1.3rem);
+  max-width: 34em;
+  color: #e3f3f1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 13px 22px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 18px;
+  text-decoration: none;
+  border: 2px solid transparent;
+}
+
+.btn-primary {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.btn-primary:hover {
+  background: #f6cf6e;
+  color: var(--ink);
+}
+
+.btn-quiet {
+  color: #f6fbfa;
+  border-color: rgba(246, 251, 250, 0.7);
+}
+
+.btn-quiet:hover {
+  color: #f6fbfa;
+  border-color: #f6fbfa;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Demo stage */
+
+.stage {
+  margin-top: 40px;
+  padding-bottom: 28px;
+}
+
+.call {
+  position: relative;
+  background: #1d2b2a;
+  border-radius: 18px 18px 0 0;
+  padding: 16px 16px 200px;
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #2a3b3a;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  outline: 3px solid transparent;
+  outline-offset: -3px;
+  transition: outline-color 200ms ease;
+}
+
+.tile .face {
+  width: clamp(44px, 9vw, 84px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: clamp(18px, 3.4vw, 32px);
+  color: #1d2b2a;
+}
+
+.tile .name {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  font-size: 14px;
+  color: #d5e2e0;
+}
+
+.tile[data-spk="0"] .face { background: #e9efee; }
+.tile[data-spk="1"] .face { background: #ffd166; }
+.tile[data-spk="2"] .face { background: #7fdbff; }
+
+.tile.speaking[data-spk="0"] { outline-color: #ffffff; }
+.tile.speaking[data-spk="1"] { outline-color: #ffd166; }
+.tile.speaking[data-spk="2"] { outline-color: #7fdbff; }
+
+/* The caption strip, drawn like the real overlay */
+
+.overlay {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  width: min(88%, 780px);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.overlay-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  background: rgba(58, 58, 58, 0.92);
+  color: #b9b9b9;
+  font-size: 12px;
+}
+
+.overlay-bar i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #6a6a6a;
+}
+
+.overlay-bar i:nth-child(1) { background: #ff5f57; }
+.overlay-bar i:nth-child(2) { background: #febc2e; }
+.overlay-bar i:nth-child(3) { background: #28c840; }
+
+.overlay-bar span { margin-left: 8px; }
+
+.strip {
+  --fs: clamp(15px, 2.2vw, 22px);
+  --lh: 1.45;
+  background: var(--strip);
+  color: #ffffff;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  height: calc(var(--fs) * var(--lh) * 3 + 20px);
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16px);
+}
+
+.strip .flow { margin: 0; }
+
+.strip .rows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 0;
+}
+
+.strip .rows > div { padding-inline: 0 14px; }
+.strip .rows > div:nth-child(even) {
+  padding-inline: 14px 0;
+  border-left: 1px solid #333333;
+}
+
+.p { color: #8a8f98; }
+.s0 { color: #ffffff; }
+.s1 { color: #ffd166; }
+.s2 { color: #7fdbff; }
+.fin { color: #ffffff; }
+
+.stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  background: #16403c;
+  border-radius: 0 0 18px 18px;
+  padding: 14px 18px;
+  font-size: 15px;
+  color: #cfe6e3;
+}
+
+.stage-foot p { margin: 0; max-width: 46em; }
+
+.toggle {
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 2px solid rgba(246, 251, 250, 0.7);
+  background: transparent;
+  color: #f6fbfa;
+  cursor: pointer;
+}
+
+.toggle:hover { background: rgba(255, 255, 255, 0.08); }
+.toggle[aria-pressed="true"] {
+  background: #f6fbfa;
+  color: var(--ink);
+}
+
+/* Sections */
+
+main section {
+  padding-block: 64px;
+  border-top: 1px solid var(--line);
+}
+
+main section:first-of-type { border-top: 0; }
+
+h2 {
+  margin: 0 0 18px;
+  font-size: clamp(1.7rem, 3vw, 2.1rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+p { margin: 0 0 1em; }
+
+.story p { font-size: 1.12rem; }
+
+.proof + .story {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.photo { margin: 0; }
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+
+.photo figcaption {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 1rem;
+  max-width: 680px;
+}
+
+.signed {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* How it works: a real sequence, so an ordered list */
+
+.pipeline {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+}
+
+.pipeline li {
+  position: relative;
+  padding: 18px 26px 0 0;
+  border-top: 4px solid var(--agave);
+}
+
+.pipeline li::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 12px solid var(--agave);
+}
+
+.pipeline li:last-child::after { display: none; }
+.pipeline li:last-child { border-top-color: var(--gold-deep); }
+
+.pipeline p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.note {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* Two plain columns for privacy and limits */
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+}
+
+.plain {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.plain li { margin-bottom: 0.55em; }
+.plain li::marker { color: var(--agave); }
+
+/* Keys */
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 40px;
+  margin: 24px 0 0;
+}
+
+.keys div {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.keys dt {
+  flex: 0 0 96px;
+  display: flex;
+  gap: 6px;
+}
+
+.keys dd { margin: 0; }
+
+kbd {
+  display: inline-block;
+  min-width: 30px;
+  padding: 2px 8px;
+  text-align: center;
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid #b7cbc8;
+  border-bottom-width: 3px;
+  border-radius: 7px;
+}
+
+/* Setup */
+
+.steps {
+  margin: 24px 0 0;
+  padding-left: 1.3em;
+}
+
+.steps > li { margin-bottom: 1.4em; padding-left: 0.3em; }
+.steps > li::marker { font-weight: 700; color: var(--agave-deep); }
+
+.code {
+  position: relative;
+  margin-top: 10px;
+}
+
+.code pre {
+  margin: 0;
+  padding: 16px 18px;
+  padding-right: 96px;
+  background: #12302d;
+  color: #e6f2f0;
+  border-radius: 12px;
+  overflow-x: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--gold);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.copy:hover { background: #f6cf6e; }
+
+.req {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* Footer */
+
+.site-foot {
+  background: var(--ink);
+  color: #cfe0dd;
+  font-size: 15px;
+  padding-block: 36px;
+}
+
+.site-foot a { color: #ffffff; }
+.site-foot p { margin: 0 0 0.6em; }
+
+/* Small screens */
+
+@media (max-width: 760px) {
+  body { font-size: 17px; }
+  .call { padding: 10px 10px 150px; }
+  .tiles { gap: 8px; }
+  .tile { aspect-ratio: 4 / 3; }
+  .tile .name { display: none; }
+  .overlay { width: calc(100% - 20px); bottom: 14px; }
+  .overlay-bar span { display: none; }
+  .pipeline { grid-template-columns: 1fr; gap: 22px; }
+  .pipeline li { border-top: 0; border-left: 4px solid var(--agave); padding: 0 0 0 16px; }
+  .pipeline li::after { display: none; }
+  .pipeline li:last-child { border-left-color: var(--gold-deep); }
+  .pair { grid-template-columns: 1fr; gap: 40px; }
+  .keys { grid-template-columns: 1fr; }
+  main section { padding-block: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <img src="icon.png" alt="" width="40" height="40">
+      Live Translate
+    </a>
+    <nav><a href="https://github.com/cameronha/live-translate">GitHub</a></nav>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <div class="wrap">
+    <h1>English captions for Spanish meetings, right on your Mac.</h1>
+    <p class="lede">Live Translate listens to your laptop microphone and shows what people say as English text in a small strip on your screen. It runs on your Mac. There is no cloud, no account, and nothing is saved.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/cameronha/live-translate">Download from GitHub</a>
+      <a class="btn btn-quiet" href="#setup">See the setup steps</a>
+    </div>
+
+    <div class="stage" aria-label="Demo of the caption strip">
+      <div class="call">
+        <div class="tiles" aria-hidden="true">
+          <div class="tile" data-spk="0"><div class="face">L</div><span class="name">Lucía</span></div>
+          <div class="tile" data-spk="1"><div class="face">A</div><span class="name">Andrés</span></div>
+          <div class="tile" data-spk="2"><div class="face">S</div><span class="name">Sofía</span></div>
+        </div>
+        <div class="overlay">
+          <div class="overlay-bar" aria-hidden="true"><i></i><i></i><i></i><span>Live Translate</span></div>
+          <div class="strip" id="strip" role="log" aria-live="off" aria-label="Caption strip"></div>
+        </div>
+      </div>
+      <div class="stage-foot">
+        <p>A recreation of the caption strip during a video call. Gray text is a phrase in progress. Each color is a guess of who is speaking.</p>
+        <button class="toggle" id="toggle" type="button" aria-pressed="false">Show the Spanish too</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <!-- Demo video goes here when it is ready.
+  <section id="video">
+    <div class="wrap">
+      <h2>See it in a real meeting</h2>
+      <video controls preload="metadata" playsinline src="demo.mp4" style="width:100%;border-radius:12px"></video>
+    </div>
+  </section>
+  -->
+
+  <section class="proof" id="proof">
+    <div class="wrap">
+      <figure class="photo">
+        <img src="meeting.jpg" width="1800" height="1350" alt="A MacBook on a meeting table shows Live Translate captions in English while people talk in Spanish.">
+        <figcaption>Live Translate in a meeting in Guanajuato, Mexico, in November 2026. The faces of the people in the room are blurred.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="story" id="story">
+    <div class="wrap"><div class="measure">
+      <h2>Why I built it</h2>
+      <p>In November 2026 I was in León, Mexico, to run workshops on AI and entrepreneurship. Many of the meetings were in Spanish, and they moved fast. I had trouble keeping up.</p>
+      <p>I built Live Translate in one night with Claude Code. I am not a software engineer. Since that night I have used it in my meetings, and it has helped me follow the conversation and take part in it.</p>
+      <p>The code is free and open source. If you work in rooms where people speak Spanish, I hope it helps you too.</p>
+      <p class="signed">Cam Houser, Austin, Texas</p>
+    </div></div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="measure">
+        <h2>How it works</h2>
+        <p>Each phrase goes through four steps on your Mac. The text shows up about two seconds after someone speaks.</p>
+      </div>
+      <ol class="pipeline">
+        <li>
+          <h3>Microphone</h3>
+          <p>Live Translate listens through the laptop microphone, so it works with any call app or a room of people.</p>
+        </li>
+        <li>
+          <h3>Voice detection</h3>
+          <p>Silero VAD finds where speech starts and where a pause ends a phrase.</p>
+        </li>
+        <li>
+          <h3>Translation</h3>
+          <p>Whisper Small turns the Spanish speech into English text. A small voiceprint model guesses the speaker.</p>
+        </li>
+        <li>
+          <h3>Caption strip</h3>
+          <p>The English text appears in a floating window that stays on top of your other apps.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="details">
+    <div class="wrap pair">
+      <div>
+        <h2>Everything stays on your Mac</h2>
+        <ul class="plain">
+          <li>The speech models run on your laptop.</li>
+          <li>Live Translate does not use the internet.</li>
+          <li>You do not need an account or an API key.</li>
+          <li>It does not save any audio or text.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Limits</h2>
+        <ul class="plain">
+          <li>Spanish to English only.</li>
+          <li>Apple silicon Macs only.</li>
+          <li>The translation is rough. Use it to follow a meeting, and check with the speaker before you quote them.</li>
+          <li>The speaker colors are a guess for each phrase.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="keys">
+    <div class="wrap">
+      <div class="measure">
+        <h2>Change the strip with your keyboard</h2>
+        <p>Click the strip first. Live Translate remembers your settings for the next meeting.</p>
+      </div>
+      <dl class="keys">
+        <div><dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Make the text bigger or smaller</dd></div>
+        <div><dt><kbd>[</kbd><kbd>]</kbd></dt><dd>Show fewer or more lines</dd></div>
+        <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Change the opacity</dd></div>
+        <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Change the width</dd></div>
+        <div><dt><kbd>T</kbd></dt><dd>Move the strip to the top or the bottom</dd></div>
+        <div><dt><kbd>2</kbd></dt><dd>Show Spanish and English in two columns</dd></div>
+        <div><dt><kbd>S</kbd></dt><dd>Turn the speaker colors on or off</dd></div>
+        <div><dt><kbd>,</kbd><kbd>.</kbd></dt><dd>Make phrases shorter or longer</dd></div>
+        <div><dt><kbd>C</kbd></dt><dd>Clear the strip</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Quit</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="wrap"><div class="measure">
+      <h2>Set it up</h2>
+      <p class="req">You need a Mac with Apple silicon and Python 3.12 from python.org. The setup downloads two speech models, about 500 MB in total.</p>
+      <ol class="steps">
+        <li>
+          <h3>Get the code</h3>
+          <div class="code">
+<pre><code>git clone https://github.com/cameronha/live-translate.git
+cd live-translate</code></pre>
+            <button class="copy" type="button">Copy</button>
+          </div>
+        </li>
+        <li>
+          <h3>Install the parts and the models</h3>
+          <div class="code">
+<pre><code>python3.12 -m venv venv
+./venv/bin/pip install faster-whisper sounddevice
+./venv/bin/python -c "from huggingface_hub import snapshot_download as d; d('Systran/faster-whisper-small', local_dir='models/small'); d('Wespeaker/wespeaker-voxceleb-resnet34-LM', local_dir='models/speaker', allow_patterns='*.onnx')"
+ln -sf /Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python "Live Translate.app/Contents/MacOS/python"
+clang -arch arm64 -O1 -o "Live Translate.app/Contents/MacOS/launcher" launcher.c
+codesign --force -s - "Live Translate.app"</code></pre>
+            <button class="copy" type="button">Copy</button>
+          </div>
+        </li>
+        <li>
+          <h3>Start it</h3>
+          <p>Open <strong>Live Translate.app</strong> in the project folder. The first time, macOS asks for the microphone. Click Allow. Press <kbd>Esc</kbd> to quit.</p>
+        </li>
+      </ol>
+      <p>Questions or problems? <a href="https://github.com/cameronha/live-translate/issues">Open an issue on GitHub</a>.</p>
+    </div></div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <p>Made by <a href="https://camhouser.com">Cam Houser</a> in Austin, Texas. MIT license.</p>
+    <p>Font: Atkinson Hyperlegible (SIL Open Font License). Speech: faster-whisper. Voiceprints: WeSpeaker (CC BY 4.0).</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var script = [
+    { spk: 0, es: "Buenos días a todos. Gracias por venir.", en: "Good morning, everyone. Thank you for coming." },
+    { spk: 1, es: "Tengo una pregunta sobre los precios del programa.", en: "I have a question about the prices of the program." },
+    { spk: 0, es: "Claro. Hay una opción para emprendedores que apenas empiezan.", en: "Of course. There is an option for entrepreneurs who are just starting." },
+    { spk: 2, es: "¿Y las sesiones son en persona o en línea?", en: "And are the sessions in person or online?" },
+    { spk: 0, es: "Las dos. Ustedes eligen lo que les funciona mejor.", en: "Both. You choose what works best for you." },
+    { spk: 1, es: "Perfecto. Me interesa la de los sábados.", en: "Perfect. I am interested in the Saturday one." }
+  ];
+
+  var strip = document.getElementById("strip");
+  var toggle = document.getElementById("toggle");
+  var tiles = document.querySelectorAll(".tile");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var twoColumns = false;
+  var finals = [];          // { en, es, spk, colored }
+  var partial = null;       // { en, es }
+  var visible = true;
+
+  function esc(t) {
+    return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function cls(f) {
+    return f.colored ? "s" + f.spk : "fin";
+  }
+
+  function render() {
+    var html;
+    if (!twoColumns) {
+      var parts = finals.map(function (f) {
+        return '<span class="' + cls(f) + '">' + esc(f.en) + "</span>";
+      });
+      if (partial && partial.en) parts.push('<span class="p">' + esc(partial.en) + "</span>");
+      html = '<p class="flow">' + parts.join(" ") + "</p>";
+    } else {
+      var rows = finals.slice(-6).map(function (f) {
+        var c = cls(f);
+        return '<div class="' + c + '">' + esc(f.es) + '</div><div class="' + c + '">' + esc(f.en) + "</div>";
+      });
+      if (partial && partial.en) {
+        rows.push('<div class="p">' + esc(partial.es) + '</div><div class="p">' + esc(partial.en) + "</div>");
+      }
+      html = '<div class="rows">' + rows.join("") + "</div>";
+    }
+    strip.innerHTML = html;
+  }
+
+  function speaking(spk) {
+    tiles.forEach(function (t) {
+      t.classList.toggle("speaking", spk !== null && t.getAttribute("data-spk") === String(spk));
+    });
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) {
+      var left = ms;
+      var last = performance.now();
+      function tick(now) {
+        if (visible && !document.hidden) left -= now - last;
+        last = now;
+        if (left <= 0) resolve();
+        else requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // The real app re-translates the growing phrase about once a second,
+  // so the gray text grows in steps of a few words.
+  function chunks(text, n) {
+    var words = text.split(" ");
+    var out = [];
+    for (var i = 1; i <= n; i++) {
+      out.push(words.slice(0, Math.max(1, Math.round(words.length * i / (n + 1)))).join(" "));
+    }
+    return out;
+  }
+
+  async function play() {
+    while (true) {
+      finals = [];
+      partial = null;
+      render();
+      await sleep(900);
+      for (var i = 0; i < script.length; i++) {
+        var line = script[i];
+        speaking(line.spk);
+        await sleep(700);
+        var en = chunks(line.en, 2);
+        var es = chunks(line.es, 2);
+        for (var k = 0; k < en.length; k++) {
+          partial = { en: en[k], es: es[k] };
+          render();
+          await sleep(950);
+        }
+        // The phrase is final. It shows in white first, and the color follows.
+        partial = null;
+        var f = { en: line.en, es: line.es, spk: line.spk, colored: false };
+        finals.push(f);
+        if (finals.length > 12) finals.shift();
+        render();
+        speaking(null);
+        await sleep(450);
+        f.colored = true;
+        render();
+        await sleep(1300);
+      }
+      await sleep(2600);
+    }
+  }
+
+  toggle.addEventListener("click", function () {
+    twoColumns = !twoColumns;
+    toggle.setAttribute("aria-pressed", String(twoColumns));
+    toggle.textContent = twoColumns ? "Show English only" : "Show the Spanish too";
+    render();
+  });
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+    }).observe(strip);
+  }
+
+  if (reduce) {
+    finals = script.slice(-4).map(function (l) {
+      return { en: l.en, es: l.es, spk: l.spk, colored: true };
+    });
+    render();
+  } else {
+    play();
+  }
+
+  // Copy buttons for the setup commands
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.parentElement.querySelector("code").textContent;
+      function done(label) {
+        btn.textContent = label;
+        setTimeout(function () { btn.textContent = "Copy"; }, 1600);
+      }
+      try {
+        navigator.clipboard.writeText(text).then(function () { done("Copied"); }, function () { done("Select and copy"); });
+      } catch (e) {
+        done("Select and copy");
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
